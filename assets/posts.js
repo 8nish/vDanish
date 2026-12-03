@@ -40,7 +40,7 @@ window.POSTS = [
   /* ---------- December ---------- */
   { no: 17, type: 'lab', slug: 'modern-load-balancing-with-avi', code: 'HOL-2740-03-ANS-L',
     title: 'Your Journey to Modern Load Balancing with Avi',
-    excerpt: 'Virtual services with many ports and HTTPS, pool failure, a tenant, scaling between Service Engines, client IP headers, redirects and a denylist. No Module 4, the lab kept dropping.',
+    excerpt: 'Virtual services with many ports and HTTPS, pool failure, a tenant, scaling between Service Engines, client IP headers, redirects and a denylist.',
     tags: ['avi'], date: '2026-12-03', status: 'completed', read: 10 },
 
   /* ---------- November ---------- */
