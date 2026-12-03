@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 512" width="1200" height="512" role="img" aria-labelledby="t d">
+  <title id="t">Lab workflow: HOL-2740-03-ANS-L</title>
+  <desc id="d">Module 1, virtual services. Step 1: adv-app-a, HTTP on ports 8080 and 80 to 85. Step 2: secure-app-a, HTTPS on both sides. Step 3: pool failure, both servers disabled, then fail action 503. Step 4: the engineering tenant with its own virtual service. Module 2, scaling. Step 5: scale out, scale in and migrate adv-app-a. Module 3, services and security. Step 6: client IP headers, by profile and then by policy. Step 7: HTTP to HTTPS redirect, by policy with code 307. Step 8: denylist that blocks 10.1.10.130. Module 4 was not done because the lab kept dropping.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94b2e6" stroke-opacity=".06"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7dd3fc"/></marker>
+  </defs>
+  <style>
+    .card{fill:#0f1626;stroke-width:2}
+    .mod{font-family:JetBrains Mono,Consolas,monospace;font-size:11.5px;font-weight:700;letter-spacing:1px;text-anchor:middle}
+    .row{font-family:JetBrains Mono,Consolas,monospace;font-size:13px;font-weight:600;letter-spacing:1.5px;fill:#7f8ea8}
+    .ttl{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:20px;font-weight:700;fill:#eef3fb}
+    .txt{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:15px;fill:#c6d1e2}
+    .lbl{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;fill:#c6d1e2}
+    .flow{stroke:#7dd3fc;stroke-width:2.5;fill:none}
+  </style>
+  <rect width="1200" height="512" rx="18" fill="#0a1120"/>
+  <rect width="1200" height="512" rx="18" fill="url(#grid)"/>
+  <text x="40" y="52" font-family="JetBrains Mono,Consolas,monospace" font-size="15" font-weight="600" letter-spacing="2" fill="#22d3ee">HOL-2740-03-ANS-L · WORKFLOW</text>
+<text x="40" y="92" class="row">MODULE 1 · VIRTUAL SERVICES</text>
+<rect x="40" y="106" width="258" height="134" rx="14" class="card" stroke="#60a5fa"/>
+<rect x="60" y="124" width="74" height="22" rx="6" fill="#60a5fa" fill-opacity=".14"/>
+<text x="97" y="139" class="mod" fill="#60a5fa">STEP 1</text>
+<text x="62" y="174" class="ttl">adv-app-a</text>
+<text x="62" y="201" class="txt">HTTP on 80-85</text><text x="62" y="223" class="txt">and 8080.</text>
+<line x1="301" y1="173" x2="324" y2="173" class="flow" marker-end="url(#ar)"/>
+<rect x="327" y="106" width="258" height="134" rx="14" class="card" stroke="#60a5fa"/>
+<rect x="347" y="124" width="74" height="22" rx="6" fill="#60a5fa" fill-opacity=".14"/>
+<text x="384" y="139" class="mod" fill="#60a5fa">STEP 2</text>
+<text x="349" y="174" class="ttl">secure-app-a</text>
+<text x="349" y="201" class="txt">HTTPS to the client and</text><text x="349" y="223" class="txt">to the servers.</text>
+<line x1="588" y1="173" x2="611" y2="173" class="flow" marker-end="url(#ar)"/>
+<rect x="614" y="106" width="258" height="134" rx="14" class="card" stroke="#60a5fa"/>
+<rect x="634" y="124" width="74" height="22" rx="6" fill="#60a5fa" fill-opacity=".14"/>
+<text x="671" y="139" class="mod" fill="#60a5fa">STEP 3</text>
+<text x="636" y="174" class="ttl">Pool failure</text>
+<text x="636" y="201" class="txt">Servers disabled, then</text><text x="636" y="223" class="txt">a 503 fail action.</text>
+<line x1="875" y1="173" x2="898" y2="173" class="flow" marker-end="url(#ar)"/>
+<rect x="901" y="106" width="258" height="134" rx="14" class="card" stroke="#60a5fa"/>
+<rect x="921" y="124" width="74" height="22" rx="6" fill="#60a5fa" fill-opacity=".14"/>
+<text x="958" y="139" class="mod" fill="#60a5fa">STEP 4</text>
+<text x="923" y="174" class="ttl">Tenant</text>
+<text x="923" y="201" class="txt">engineering, with its</text><text x="923" y="223" class="txt">own virtual service.</text>
+<text x="40" y="282" class="row">MODULE 2 · SCALING</text><text x="327" y="282" class="row">MODULE 3 · SERVICES AND SECURITY</text>
+<rect x="40" y="296" width="258" height="134" rx="14" class="card" stroke="#f59e0b"/>
+<rect x="60" y="314" width="74" height="22" rx="6" fill="#f59e0b" fill-opacity=".14"/>
+<text x="97" y="329" class="mod" fill="#f59e0b">STEP 5</text>
+<text x="62" y="364" class="ttl">Scale, migrate</text>
+<text x="62" y="391" class="txt">Scale out, scale in, then</text><text x="62" y="413" class="txt">move to the other SE.</text>
+<line x1="301" y1="363" x2="324" y2="363" class="flow" marker-end="url(#ar)"/>
+<rect x="327" y="296" width="258" height="134" rx="14" class="card" stroke="#34d399"/>
+<rect x="347" y="314" width="74" height="22" rx="6" fill="#34d399" fill-opacity=".14"/>
+<text x="384" y="329" class="mod" fill="#34d399">STEP 6</text>
+<text x="349" y="364" class="ttl">Headers</text>
+<text x="349" y="391" class="txt">Client IP to the servers,</text><text x="349" y="413" class="txt">by profile, then policy.</text>
+<line x1="588" y1="363" x2="611" y2="363" class="flow" marker-end="url(#ar)"/>
+<rect x="614" y="296" width="258" height="134" rx="14" class="card" stroke="#34d399"/>
+<rect x="634" y="314" width="74" height="22" rx="6" fill="#34d399" fill-opacity=".14"/>
+<text x="671" y="329" class="mod" fill="#34d399">STEP 7</text>
+<text x="636" y="364" class="ttl">Redirect</text>
+<text x="636" y="391" class="txt">HTTP to HTTPS with</text><text x="636" y="413" class="txt">a policy, code 307.</text>
+<line x1="875" y1="363" x2="898" y2="363" class="flow" marker-end="url(#ar)"/>
+<rect x="901" y="296" width="258" height="134" rx="14" class="card" stroke="#34d399"/>
+<rect x="921" y="314" width="74" height="22" rx="6" fill="#34d399" fill-opacity=".14"/>
+<text x="958" y="329" class="mod" fill="#34d399">STEP 8</text>
+<text x="923" y="364" class="ttl">Denylist</text>
+<text x="923" y="391" class="txt">Block 10.1.10.130 from</text><text x="923" y="413" class="txt">secure-app-a.</text>
+<text x="42" y="478" class="lbl">Module 4, troubleshooting, is not here. The lab kept dropping and I could not do it.</text>
+</svg>

@@ -37,6 +37,12 @@ window.SITE = {
    date: YYYY-MM-DD · read: minutes
    labs only: no (HOL LOG entry number) · status: "completed" or "in-progress" */
 window.POSTS = [
+  /* ---------- December ---------- */
+  { no: 17, type: 'lab', slug: 'modern-load-balancing-with-avi', code: 'HOL-2740-03-ANS-L',
+    title: 'Your Journey to Modern Load Balancing with Avi',
+    excerpt: 'Virtual services with many ports and HTTPS, pool failure, a tenant, scaling between Service Engines, client IP headers, redirects and a denylist. No Module 4, the lab kept dropping.',
+    tags: ['avi'], date: '2026-12-03', status: 'completed', read: 10 },
+
   /* ---------- November ---------- */
   { no: 16, type: 'lab', slug: 'migrate-f5-and-nsx-lb-to-avi', code: 'HOL-2740-05-ANS-L',
     title: 'Migrate to VMware Avi Load Balancer using the Avi Conversion Tool',

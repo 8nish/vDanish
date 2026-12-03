@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 524" width="1200" height="524" role="img" aria-labelledby="t d">
+  <title id="t">Lab topology: HOL-2740-03-ANS-L</title>
+  <desc id="d">On the left the console VM, seen by Avi as client 10.1.10.130. In the middle the Avi Service Engines vcf_Avi-se-renof and vcf_Avi-se-khlzn in Default-Group on Cloud-nsx-wld01-a, with three virtual services: adv-app-a on 10.1.13.150 with ports 8080 and 80 to 85, secure-app-a on 10.1.13.151 with ports 80 and 443, and tenanty-app-a on ports 80 and 443 in the engineering tenant. On the right two web servers, 10.1.13.11 and 10.1.13.12, port 30001 for HTTP and 30443 for HTTPS.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94b2e6" stroke-opacity=".06"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7dd3fc"/></marker>
+  </defs>
+  <style>
+    .mono{font-family:JetBrains Mono,Consolas,monospace}
+    .card{fill:#0f1626;stroke-width:2}
+    .chip{fill:#141d31;stroke:#3a4a68;stroke-width:1.5}
+    .name{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:18px;font-weight:700}
+    .loc{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:16px;font-weight:400;fill:#c6d1e2}
+    .lbl{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;fill:#c6d1e2}
+    .role{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;font-weight:700;letter-spacing:1px;text-anchor:middle}
+    .vmn{font-family:JetBrains Mono,Consolas,monospace;font-size:14px;font-weight:700;fill:#eef3fb}
+    .vms{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;fill:#7f8ea8}
+    .q{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;font-weight:700;fill:#7dd3fc;text-anchor:middle}
+    .flow{stroke:#7dd3fc;stroke-width:2.5;fill:none}
+  </style>
+  <rect width="1200" height="524" rx="18" fill="#0a1120"/>
+  <rect width="1200" height="524" rx="18" fill="url(#grid)"/>
+  <text x="40" y="52" font-family="JetBrains Mono,Consolas,monospace" font-size="15" font-weight="600" letter-spacing="2" fill="#22d3ee">HOL-2740-03-ANS-L · LAB TOPOLOGY</text>
+<rect x="40" y="176" width="250" height="160" rx="16" class="card" stroke="#60a5fa"/>
+<text x="60" y="210" class="name" fill="#60a5fa">Client</text>
+<text x="60" y="235" class="vms">console VM</text>
+<rect x="60" y="252" width="210" height="68" rx="10" class="chip"/>
+<text x="78" y="280" class="vmn">10.1.10.130</text>
+<text x="78" y="304" class="vms">Firefox and curl</text>
+<rect x="390" y="84" width="420" height="344" rx="16" class="card" stroke="#f59e0b"/>
+<text x="410" y="118" class="name" fill="#f59e0b">Avi Service Engines</text>
+<text x="410" y="143" class="vms">Default-Group · Cloud-nsx-wld01-a</text>
+<rect x="410" y="160" width="182" height="46" rx="10" class="chip"/>
+<text x="428" y="188" class="vmn">vcf_Avi-se-renof</text>
+<rect x="608" y="160" width="182" height="46" rx="10" class="chip"/>
+<text x="626" y="188" class="vmn">vcf_Avi-se-khlzn</text>
+<rect x="410" y="220" width="380" height="60" rx="10" class="chip"/>
+<text x="428" y="248" class="vmn">adv-app-a</text>
+<text x="428" y="272" class="vms">HTTP · ports 8080, 80-85</text>
+<text x="772" y="248" class="vms" text-anchor="end">10.1.13.150</text>
+<rect x="410" y="288" width="380" height="60" rx="10" class="chip"/>
+<text x="428" y="316" class="vmn">secure-app-a</text>
+<text x="428" y="340" class="vms">HTTPS · ports 80, 443</text>
+<text x="772" y="316" class="vms" text-anchor="end">10.1.13.151</text>
+<rect x="410" y="356" width="380" height="60" rx="10" class="chip"/>
+<text x="428" y="384" class="vmn">tenanty-app-a</text>
+<text x="428" y="408" class="vms">HTTPS · ports 80, 443</text>
+<text x="772" y="384" class="vms" text-anchor="end">tenant engineering</text>
+<rect x="910" y="140" width="250" height="232" rx="16" class="card" stroke="#34d399"/>
+<text x="930" y="174" class="name" fill="#34d399">Web servers</text>
+<text x="930" y="199" class="vms">in every pool</text>
+<rect x="930" y="216" width="210" height="60" rx="10" class="chip"/>
+<text x="948" y="244" class="vmn">10.1.13.11</text>
+<text x="948" y="268" class="vms">30001 and 30443</text>
+<rect x="930" y="288" width="210" height="60" rx="10" class="chip"/>
+<text x="948" y="316" class="vmn">10.1.13.12</text>
+<text x="948" y="340" class="vms">30001 and 30443</text>
+<line x1="290" y1="256" x2="386" y2="256" class="flow" marker-end="url(#ar)"/><text x="338" y="244" class="q">VIP</text>
+<line x1="810" y1="256" x2="906" y2="256" class="flow" marker-end="url(#ar)"/><text x="858" y="244" class="q">pool</text>
+<path d="M42 466 H68" class="flow" marker-end="url(#ar)"/><text x="82" y="471" class="lbl">The client connects to a VIP, and the Service Engine opens its own connection to one of the servers.</text>
+<text x="82" y="499" class="lbl">Pool port 30001 for adv-app-a, 30443 for the two HTTPS ones. VIPs come from wld01-avi-data, 10.1.13.128/25.</text>
+</svg>

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Journey to Modern Load Balancing with Avi · vDanish</title>
+<meta name="description" content="HOL-2740-03-ANS-L lab notes: Avi virtual services with multiple ports and HTTPS, pool failure, tenants, Service Engine scaling, client IP headers, HTTP to HTTPS redirect and a denylist.">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" type="image/svg+xml" href="../assets/logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=20261203a">
+</head>
+<body data-page="post" data-root="../" data-slug="modern-load-balancing-with-avi">
+<script>try{var t=localStorage.getItem('vdanish-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t==='light')document.body.classList.add('light-theme')}catch(e){}</script>
+<div class="read-progress" id="readProgress"></div>
+<a class="skip" href="#postBody">Skip to article</a>
+<header id="site-header"></header>
+
+<main id="main">
+  <section class="post-head" id="postHead"></section>
+  <div class="wrap">
+    <div class="post-grid">
+      <aside class="post-side" id="postSide"></aside>
+      <article>
+        <!-- ===== ARTICLE CONTENT START ===== -->
+        <div class="prose" id="postBody">
+          <p>My fourth Avi lab, after <a href="getting-started-with-avi-for-vcf">Getting Started with Avi for VCF</a>, <a href="application-resiliency-with-avi-gslb">GSLB</a> and <a href="migrate-f5-and-nsx-lb-to-avi">the migration one</a>. This one is the everyday work: create virtual services, scale them, and control the traffic with profiles and policies. Click any photo to enlarge it.</p>
+
+          <div class="callout warning"><b>Module 4 is missing</b>The lab kept dropping, so I couldn't do Module 4 (troubleshooting). These notes are from Modules 1 to 3.</div>
+
+          <h2>Lab topology</h2>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/topology.svg" alt="Three virtual services on two Service Engines, all in front of the same two web servers." width="1200" height="524" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Diagram</span>Three virtual services on two Service Engines, all in front of the same two web servers.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/1.png" alt="From the lab manual: the lab architecture." width="978" height="588" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 1</span>From the lab manual: the lab architecture.</figcaption>
+          </figure>
+
+          <h2>Workflow</h2>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/workflow.svg" alt="What I did, in order." width="1200" height="512" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Diagram</span>What I did, in order.</figcaption>
+          </figure>
+
+          <h2>Module 1: Virtual services</h2>
+
+          <h3>adv-app-a, one virtual service with many ports</h3>
+
+          <p>The first one is plain HTTP, but it listens on more than one port:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/2.png" alt="Virtual Services, Create, Advanced Setup." width="872" height="544" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 2</span>Virtual Services, Create, Advanced Setup.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/3.png" alt="Name adv-app-a, application profile System-HTTP." width="1284" height="666" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 3</span>Name adv-app-a, application profile System-HTTP.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/4.png" alt="Set Cloud &amp; VRF." width="1214" height="324" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 4</span>Set Cloud &amp; VRF.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/5.png" alt="Cloud-nsx-wld01-a and wld01-a-t1." width="1214" height="254" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 5</span>Cloud-nsx-wld01-a and wld01-a-t1.</figcaption>
+            </figure>
+          </div>
+
+          <p>The VIP is auto-allocated, so Avi picks a free IP from the network and I don't have to:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/6.png" alt="VIP Address, Create." width="1216" height="250" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 6</span>VIP Address, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/7.png" alt="VIPs, Add." width="1214" height="222" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 7</span>VIPs, Add.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/8.png" alt="Auto-Allocate, V4 Only, network wld01-avi-data 10.1.13.128/25." width="961" height="620" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 8</span>Auto-Allocate, V4 Only, network wld01-avi-data 10.1.13.128/25.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/9.png" alt="DNS, Add." width="1212" height="246" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 9</span>DNS, Add.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/10.png" alt="adv-app-a.lb.site-a.vcf.lab, an A record." width="966" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 10</span>adv-app-a.lb.site-a.vcf.lab, an A record.</figcaption>
+            </figure>
+          </div>
+
+          <p>Then the ports. 80 is already part of the 80 to 85 range, so the default 80 entry becomes 8080:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/11.png" alt="Service Ports, Add." width="1214" height="338" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 11</span>Service Ports, Add.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/12.png" alt="80 to 85." width="970" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 12</span>80 to 85.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/13.png" alt="Edit the old port 80 entry." width="1214" height="294" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 13</span>Edit the old port 80 entry.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/14.png" alt="8080 to 8080." width="962" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 14</span>8080 to 8080.</figcaption>
+            </figure>
+          </div>
+
+          <p>The pool is where the servers are. They listen on 30001, not on 80:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/15.png" alt="Pools, Create." width="1214" height="238" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 15</span>Pools, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/16.png" alt="adv-app-a-Pool, default server port 30001." width="944" height="624" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 16</span>adv-app-a-Pool, default server port 30001.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/17.png" alt="Servers 10.1.13.11 and 10.1.13.12." width="968" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 17</span>Servers 10.1.13.11 and 10.1.13.12.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/18.png" alt="Health monitor System-HTTP, passive monitor on." width="966" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 18</span>Health monitor System-HTTP, passive monitor on.</figcaption>
+            </figure>
+          </div>
+
+          <p>System-HTTP is the active check: Avi sends its own requests to the servers. The passive one watches the real client traffic.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>adv-app-a</th></tr></thead>
+              <tbody>
+                <tr><td>Application profile</td><td>System-HTTP</td></tr>
+                <tr><td>Cloud</td><td>Cloud-nsx-wld01-a</td></tr>
+                <tr><td>VRF</td><td>wld01-a-t1</td></tr>
+                <tr><td>SE group</td><td>Default-Group</td></tr>
+                <tr><td>VIP network</td><td>wld01-avi-data, 10.1.13.128/25</td></tr>
+                <tr><td>DNS name</td><td>adv-app-a.lb.<wbr>site-a.vcf.lab</td></tr>
+                <tr><td>Service ports</td><td>8080, 80 to 85</td></tr>
+                <tr><td>Pool</td><td>adv-app-a-Pool, port 30001</td></tr>
+                <tr><td>Servers</td><td>10.1.13.11, 10.1.13.12</td></tr>
+                <tr><td>Health monitor</td><td>System-HTTP, passive on</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Save, then test it:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/19.png" alt="http://adv-app-a.lb.site-a.vcf.lab opens." width="1360" height="588" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 19</span>http://adv-app-a.lb.site-a.vcf.lab opens.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/20.png" alt="curl on 80, 81 and 8080. All 200 OK." width="858" height="626" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 20</span>curl on 80, 81 and 8080. All 200 OK.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/21.png" alt="Port 86 gets no answer, 85 is fine. 86 is outside the range." width="1188" height="264" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 21</span>Port 86 gets no answer, 85 is fine. 86 is outside the range.</figcaption>
+            </figure>
+          </div>
+
+          <h3>secure-app-a, with HTTPS</h3>
+
+          <p>Same steps, but with HTTPS on both sides: client to Avi, and Avi to the servers.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/22.png" alt="Create, Advanced Setup again." width="932" height="540" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 22</span>Create, Advanced Setup again.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/23.png" alt="Name secure-app-a, application profile System-Secure-HTTP." width="1214" height="628" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 23</span>Name secure-app-a, application profile System-Secure-HTTP.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/24.png" alt="Same cloud and VRF." width="882" height="546" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 24</span>Same cloud and VRF.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/25.png" alt="SE group Default-Group, then create the VIP." width="1214" height="319" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 25</span>SE group Default-Group, then create the VIP.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/26.png" alt="Same VIP network." width="1024" height="612" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 26</span>Same VIP network.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/27.png" alt="DNS, Add." width="1212" height="230" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 27</span>DNS, Add.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/28.png" alt="secure-app-a.lb.site-a.vcf.lab." width="960" height="622" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 28</span>secure-app-a.lb.site-a.vcf.lab.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/29.png" alt="Service Ports, Add." width="1214" height="258" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 29</span>Service Ports, Add.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/30.png" alt="443, with Enable SSL ticked." width="962" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 30</span>443, with Enable SSL ticked.</figcaption>
+            </figure>
+          </div>
+
+          <p>The default certificate has to be removed first, then the lab's wildcard goes in:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/31.png" alt="80 and 443, with SSL on 443. Certificate hol_wildcard." width="1214" height="460" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 31</span>80 and 443, with SSL on 443. Certificate hol_wildcard.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/32.png" alt="Pools, Create." width="1214" height="366" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 32</span>Pools, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/33.png" alt="secure-app-a-Pool. The servers listen on 30443 for HTTPS." width="1070" height="606" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 33</span>secure-app-a-Pool. The servers listen on 30443 for HTTPS.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/34.png" alt="The same two servers." width="952" height="624" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 34</span>The same two servers.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/35.png" alt="Health monitor System-HTTPS, passive on." width="1214" height="478" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 35</span>Health monitor System-HTTPS, passive on.</figcaption>
+            </figure>
+          </div>
+
+          <p>The pool needs its own SSL settings, because Avi opens a new connection to the servers:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/36.png" alt="Pool SSL: System-Standard, System-Default-Cert, TLS SNI on." width="952" height="622" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 36</span>Pool SSL: System-Standard, System-Default-Cert, TLS SNI on.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/37.png" alt="Analytics: log all headers, non-significant logs on, duration 0." width="984" height="618" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 37</span>Analytics: log all headers, non-significant logs on, duration 0.</figcaption>
+          </figure>
+
+          <p>Non-significant logs are the normal requests, the ones without errors. By default Avi only collects them for the first 30 minutes. Duration 0 keeps them on.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>secure-app-a</th></tr></thead>
+              <tbody>
+                <tr><td>Application profile</td><td>System-Secure-HTTP</td></tr>
+                <tr><td>DNS name</td><td>secure-app-a.lb.<wbr>site-a.vcf.lab</td></tr>
+                <tr><td>Service ports</td><td>80, 443 with SSL</td></tr>
+                <tr><td>SSL profile</td><td>System-Standard</td></tr>
+                <tr><td>Certificate</td><td>hol_wildcard</td></tr>
+                <tr><td>Pool</td><td>secure-app-a-Pool, port 30443</td></tr>
+                <tr><td>Health monitor</td><td>System-HTTPS, passive on</td></tr>
+                <tr><td>Pool SSL profile</td><td>System-Standard</td></tr>
+                <tr><td>SE client certificate</td><td>System-Default-Cert</td></tr>
+                <tr><td>TLS SNI</td><td>On</td></tr>
+                <tr><td>Log all headers</td><td>On</td></tr>
+                <tr><td>Non-significant logs</td><td>On, duration 0</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/38.png" alt="The site opens on HTTPS." width="1134" height="590" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 38</span>The site opens on HTTPS.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/39.png" alt="Logs with Non-Significant ticked. Log detail on one of them." width="1326" height="448" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 39</span>Logs with Non-Significant ticked. Log detail on one of them.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/40.png" alt="Headers: what came from the client, and what Avi sent to the server." width="1352" height="532" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 40</span>Headers: what came from the client, and what Avi sent to the server.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/41.png" alt="curl: http gets a 301 to https, https gets 200." width="846" height="628" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 41</span>curl: http gets a 301 to https, https gets 200.</figcaption>
+          </figure>
+
+          <p>I didn't set up that redirect. System-Secure-HTTP does it by default.</p>
+
+          <h3>Pool failure</h3>
+
+          <p>What happens when every server in a pool is gone? First the default:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/42.png" alt="Pools. adv-app-a-Pool is at 100, with 2 of 2 servers." width="1362" height="566" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 42</span>Pools. adv-app-a-Pool is at 100, with 2 of 2 servers.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/43.png" alt="Fail Action: Close Connection." width="1216" height="374" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 43</span>Fail Action: Close Connection.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/44.png" alt="Still fine before the test, 200 OK." width="1192" height="254" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 44</span>Still fine before the test, 200 OK.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/45.png" alt="Both servers selected, Disable." width="1198" height="488" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 45</span>Both servers selected, Disable.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/46.png" alt="curl can&#x27;t resolve the name anymore." width="1190" height="190" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 46</span>curl can't resolve the name anymore.</figcaption>
+          </figure>
+
+          <p>With no servers left, the virtual service goes down and comes off the Service Engine. The lab manual provided says the DNS name should still resolve, because of a flag set for this lab. Mine didn't.</p>
+
+          <p>To give the client an answer instead, change the fail action:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/47.png" alt="Fail Action: HTTP Local Response, status code 503." width="1214" height="521" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 47</span>Fail Action: HTTP Local Response, status code 503.</figcaption>
+          </figure>
+
+          <p>I forgot to screenshot the result. It should return a 503, and the logs of the virtual service in the Avi UI should show it too.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th>adv-app-a-Pool</th><th>Before</th><th>After</th></tr></thead>
+              <tbody>
+                <tr><td>Fail action</td><td>Close Connection</td><td>HTTP Local Response</td></tr>
+                <tr><td>Status code</td><td>None</td><td>503</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>A tenant with its own virtual service</h3>
+
+          <p>A tenant keeps its config separate from the others. With provider access on, it still uses the same Service Engines:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/48.png" alt="Administration, Accounts, Tenants, Create." width="1094" height="588" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 48</span>Administration, Accounts, Tenants, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/49.png" alt="engineering, with Tenant Access to Provider Service Engine ticked." width="1214" height="504" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 49</span>engineering, with Tenant Access to Provider Service Engine ticked.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/50.png" alt="Tenant View, switch to engineering." width="854" height="516" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 50</span>Tenant View, switch to engineering.</figcaption>
+          </figure>
+
+          <p>Inside the tenant it's the same HTTPS setup as secure-app-a:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/51.png" alt="No virtual services here yet. Create, Advanced Setup." width="836" height="554" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 51</span>No virtual services here yet. Create, Advanced Setup.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/52.png" alt="tenanty-app-a, System-Secure-HTTP. The extra y is my typo." width="966" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 52</span>tenanty-app-a, System-Secure-HTTP. The extra y is my typo.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/53.png" alt="Same cloud and VRF." width="1162" height="606" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 53</span>Same cloud and VRF.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/54.png" alt="Default-Group, then create the VIP." width="1214" height="480" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 54</span>Default-Group, then create the VIP.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/55.png" alt="Same VIP network." width="958" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 55</span>Same VIP network.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/56.png" alt="DNS tenant-app-a.lb.site-a.vcf.lab." width="970" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 56</span>DNS tenant-app-a.lb.site-a.vcf.lab.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/57.png" alt="Service Ports, Add." width="1214" height="254" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 57</span>Service Ports, Add.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/58.png" alt="443 with SSL." width="962" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 58</span>443 with SSL.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/59.png" alt="Pools, Create." width="1212" height="224" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 59</span>Pools, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/60.png" alt="tenanty-app-a-Pool, port 30443." width="968" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 60</span>tenanty-app-a-Pool, port 30443.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/61.png" alt="The same two servers." width="1214" height="606" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 61</span>The same two servers.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/62.png" alt="Health monitor System-HTTPS, passive on." width="1214" height="664" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 62</span>Health monitor System-HTTPS, passive on.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/63.png" alt="Pool SSL: the same as secure-app-a." width="954" height="616" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 63</span>Pool SSL: the same as secure-app-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/64.png" alt="Analytics: non-significant logs on, duration 0." width="972" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 64</span>Analytics: non-significant logs on, duration 0.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>tenanty-app-a</th></tr></thead>
+              <tbody>
+                <tr><td>Tenant</td><td>engineering</td></tr>
+                <tr><td>Provider Service Engines</td><td>On</td></tr>
+                <tr><td>Tenant VRF</td><td>Off</td></tr>
+                <tr><td>Application profile</td><td>System-Secure-HTTP</td></tr>
+                <tr><td>DNS name</td><td>tenant-app-a.lb.<wbr>site-a.vcf.lab</td></tr>
+                <tr><td>Service ports</td><td>80, 443 with SSL</td></tr>
+                <tr><td>Pool</td><td>tenanty-app-a-Pool, port 30443</td></tr>
+                <tr><td>Health monitor</td><td>System-HTTPS, passive on</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>Module 2: Scaling</h2>
+
+          <p>A virtual service can run on more than one Service Engine, for more capacity and as a backup. Enable the two pool servers again before this. adv-app-a still says Down in photo 65, and it's Up in photo 67.</p>
+
+          <h3>Scale out and scale in</h3>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/65.png" alt="adv-app-a on vcf_Avi-se-renof only. Scale Out." width="940" height="554" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 65</span>adv-app-a on vcf_Avi-se-renof only. Scale Out.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/66.png" alt="Avi picks the Service Engine." width="832" height="636" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 66</span>Avi picks the Service Engine.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/67.png" alt="Now on two, renof is the primary. Scale In." width="944" height="554" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 67</span>Now on two, renof is the primary. Scale In.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/68.png" alt="Scale In." width="828" height="634" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 68</span>Scale In.</figcaption>
+            </figure>
+          </div>
+
+          <p>The primary gets all the client traffic first, and passes some of it to the second one.</p>
+
+          <h3>Migrate</h3>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/69.png" alt="Back on renof only. Migrate." width="948" height="554" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 69</span>Back on renof only. Migrate.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/70.png" alt="From renof to khlzn." width="838" height="636" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 70</span>From renof to khlzn.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/71.png" alt="adv-app-a is now on vcf_Avi-se-khlzn." width="944" height="554" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 71</span>adv-app-a is now on vcf_Avi-se-khlzn.</figcaption>
+          </figure>
+
+          <p>The new Service Engine takes the new connections, and the old one gets 30 seconds to finish what it has. It's useful for maintenance.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th>Step</th><th>Service Engines</th></tr></thead>
+              <tbody>
+                <tr><td>Start</td><td>renof</td></tr>
+                <tr><td>Scale out</td><td>renof (primary), khlzn</td></tr>
+                <tr><td>Scale in</td><td>renof</td></tr>
+                <tr><td>Migrate</td><td>khlzn</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2>Module 3: Services and security</h2>
+
+          <h3>Client IP in a header, with an application profile</h3>
+
+          <p>The servers only see the IP of the Service Engine, because Avi opens its own connection to them. X-Forwarded-For puts the real client IP in a header.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/72.png" alt="Templates, Profiles, Application, Create." width="726" height="582" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 72</span>Templates, Profiles, Application, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/73.png" alt="Custom_App_Profile, type HTTP." width="1214" height="510" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 73</span>Custom_App_Profile, type HTTP.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/74.png" alt="X-Forwarded-For, with the alternate name X-Forwarded-For-HOL." width="970" height="620" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 74</span>X-Forwarded-For, with the alternate name X-Forwarded-For-HOL.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/75.png" alt="Edit adv-app-a." width="1360" height="560" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 75</span>Edit adv-app-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/76.png" alt="Application profile Custom_App_Profile." width="1214" height="364" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 76</span>Application profile Custom_App_Profile.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/77.png" alt="Open the site to get some traffic." width="1304" height="470" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 77</span>Open the site to get some traffic.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/78.png" alt="In the log, under Headers: X-Forwarded-For-HOL: 10.1.10.130 was sent to the server." width="1358" height="454" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 78</span>In the log, under Headers: X-Forwarded-For-HOL: 10.1.10.130 was sent to the server.</figcaption>
+          </figure>
+
+          <p>X-Forwarded-Proto tells the server if the client used http or https:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/79.png" alt="Same profile, Security, X-Forwarded-Proto." width="968" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 79</span>Same profile, Security, X-Forwarded-Proto.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/80.png" alt="The profile is used by adv-app-a, so Avi asks first. Yes, Continue." width="1224" height="410" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 80</span>The profile is used by adv-app-a, so Avi asks first. Yes, Continue.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/81.png" alt="Refresh the site." width="1156" height="374" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 81</span>Refresh the site.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/82.png" alt="Both headers are there now, with X-Forwarded-Proto: http." width="1354" height="368" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 82</span>Both headers are there now, with X-Forwarded-Proto: http.</figcaption>
+          </figure>
+
+          <h3>The same header, with a policy</h3>
+
+          <p>First both options come off the profile, so the header can only come from the policy:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/83.png" alt="HTTP: X-Forwarded-For off." width="970" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 83</span>HTTP: X-Forwarded-For off.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/84.png" alt="Security: X-Forwarded-Proto off." width="964" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 84</span>Security: X-Forwarded-Proto off.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/85.png" alt="Yes, Continue." width="1224" height="420" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 85</span>Yes, Continue.</figcaption>
+          </figure>
+
+          <p>Then a policy on adv-app-a. A profile applies to everything that uses it, a policy rule can also match only some requests:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/86.png" alt="Policies, HTTP Policy Sets, Add, Create." width="960" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 86</span>Policies, HTTP Policy Sets, Add, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/87.png" alt="HOL-policy." width="1214" height="384" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 87</span>HOL-policy.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/88.png" alt="Add header, X-Forwarded-For-HOL-Policy, value Client IP." width="1214" height="474" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 88</span>Add header, X-Forwarded-For-HOL-Policy, value Client IP.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/89.png" alt="HOL-policy is on adv-app-a. Save." width="972" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 89</span>HOL-policy is on adv-app-a. Save.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/90.png" alt="The client IP was sent again, now with the policy&#x27;s header name." width="1358" height="336" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 90</span>The client IP was sent again, now with the policy's header name.</figcaption>
+          </figure>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>Profile</th><th>Policy</th></tr></thead>
+              <tbody>
+                <tr><td>Name</td><td>Custom_<wbr>App_<wbr>Profile</td><td>HOL-policy</td></tr>
+                <tr><td>Header</td><td>X-Forwarded-<wbr>For-HOL</td><td>X-Forwarded-<wbr>For-HOL-<wbr>Policy</td></tr>
+                <tr><td>Value</td><td>10.1.10.130</td><td>10.1.10.130</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Redirect HTTP to HTTPS</h3>
+
+          <p>There are two ways again. First with an application profile:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/91.png" alt="Redirect_App_Profile, type HTTP." width="1214" height="508" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 91</span>Redirect_App_Profile, type HTTP.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/92.png" alt="Security, HTTP-to-HTTPS Redirect." width="968" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 92</span>Security, HTTP-to-HTTPS Redirect.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/93.png" alt="Redirect_App_Profile on adv-app-a." width="964" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 93</span>Redirect_App_Profile on adv-app-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/94.png" alt="http://secure-app-a.lb.site-a.vcf.lab ends up on https." width="1240" height="314" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 94</span>http://secure-app-a.lb.site-a.vcf.lab ends up on https.</figcaption>
+            </figure>
+          </div>
+
+          <p>The lab manual provided puts this profile on secure-app-a, and my screenshot has it on adv-app-a. secure-app-a already redirected with System-Secure-HTTP, so photo 94 alone doesn't prove the new profile.</p>
+
+          <p>Then with a policy. secure-app-a gets Custom_App_Profile, which has no redirect, so only the policy can do it:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/95.png" alt="secure-app-a with Custom_App_Profile." width="980" height="618" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 95</span>secure-app-a with Custom_App_Profile.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/96.png" alt="HTTP Policy Sets, Add." width="1216" height="248" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 96</span>HTTP Policy Sets, Add.</figcaption>
+            </figure>
+          </div>
+
+          <p>I forgot to screenshot the rule, so this one is from the lab manual provided. These are the values to put in:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/97.png" alt="From the lab manual: match service port 80, redirect to HTTPS on 443." width="822" height="640" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 97</span>From the lab manual: match service port 80, redirect to HTTPS on 443.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/98.png" alt="Redirect-To-HTTPS-Policy-Set, with 1 rule." width="964" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 98</span>Redirect-To-HTTPS-Policy-Set, with 1 rule.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/99.png" alt="curl to the http URL: 307 Temporary Redirect to https." width="1188" height="386" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 99</span>curl to the http URL: 307 Temporary Redirect to https.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/100.png" alt="The log has the 307, the redirect URI and the rule that did it." width="1282" height="620" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 100</span>The log has the 307, the redirect URI and the rule that did it.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>Redirect policy</th></tr></thead>
+              <tbody>
+                <tr><td>Policy set</td><td>Redirect-To-HTTPS-<wbr>Policy-Set</td></tr>
+                <tr><td>Rule</td><td>Redirect-To-HTTPS</td></tr>
+                <tr><td>Logging</td><td>Log</td></tr>
+                <tr><td>Match</td><td>Service port is in 80</td></tr>
+                <tr><td>Action</td><td>Redirect to HTTPS, port 443</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>The redirect from System-Secure-HTTP was a 301 (photo 41), and the one from the policy is a 307. That's how to tell them apart.</p>
+
+          <h3>Block a client</h3>
+
+          <p>The last one is a network security policy. It starts with an IP group:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/101.png" alt="Templates, Groups, IP Groups, Create." width="644" height="610" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 101</span>Templates, Groups, IP Groups, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/102.png" alt="Denylist, with 10.1.10.130. That&#x27;s the client I&#x27;m using." width="960" height="622" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 102</span>Denylist, with 10.1.10.130. That's the client I'm using.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/103.png" alt="secure-app-a, Policies, Network Security Policy, Create." width="1212" height="280" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 103</span>secure-app-a, Policies, Network Security Policy, Create.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2740-03-ans-l/104.png" alt="Client IP is in Denylist, action Deny." width="934" height="630" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 104</span>Client IP is in Denylist, action Deny.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/105.png" alt="The connection has timed out." width="1276" height="606" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 105</span>The connection has timed out.</figcaption>
+          </figure>
+
+          <p>There's no error page from Avi. The connection is blocked before any HTTP, so the browser just waits.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>Denylist</th></tr></thead>
+              <tbody>
+                <tr><td>IP group</td><td>Denylist, 10.1.10.130</td></tr>
+                <tr><td>Rule</td><td>Denylist, enabled</td></tr>
+                <tr><td>Logging</td><td>On</td></tr>
+                <tr><td>Match</td><td>Client IP is in Denylist</td></tr>
+                <tr><td>Action</td><td>Deny</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>My notes stop here. The lab kept dropping, so no Module 4.</p>
+
+          <h2>Key takeaways</h2>
+
+          <ul>
+            <li>One virtual service can listen on many ports, and the pool port can be different from all of them.</li>
+            <li>HTTPS on both sides needs SSL in two places: the virtual service and the pool.</li>
+            <li>When a pool fails, the default just closes the connection. HTTP Local Response gives the client a 503.</li>
+            <li>Scale out adds a Service Engine, migrate moves the virtual service to another one.</li>
+            <li>Profiles and policies can do the same job. Check the headers and the response code in the logs to see which one did it.</li>
+          </ul>
+
+          <h2>Lab completed</h2>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2740-03-ans-l/completion.jpg" alt="Completed December 3, 2026, in 166 minutes." width="712" height="716" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Certificate</span>Completed December 3, 2026, in 166 minutes.</figcaption>
+          </figure>
+        </div>
+        <!-- ===== ARTICLE CONTENT END ===== -->
+        <nav class="pn" id="postNav" aria-label="More lab notes"></nav>
+      </article>
+    </div>
+    <section class="more-labs">
+      <div class="shead"><span class="num">//</span><h2>More from the lab</h2><span class="rule"></span></div>
+      <div class="labs" id="related"></div>
+    </section>
+  </div>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="../assets/posts.js?v=20261203a"></script>
+<script src="../assets/site.js?v=20261203a"></script>
+</body>
+</html>
