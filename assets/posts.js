@@ -38,6 +38,11 @@ window.SITE = {
    labs only: no (HOL LOG entry number) · status: "completed" or "in-progress" */
 window.POSTS = [
   /* ---------- December ---------- */
+  { no: 18, type: 'lab', slug: 'getting-started-with-vcf-automation', code: 'HOL-2711-21-VCF-L',
+    title: 'Getting Started with Automation on VMware Cloud Foundation 9.1',
+    excerpt: 'VCF Automation as the provider and inside a tenant: a region, content libraries, a new org with LDAP users, a project, namespaces, policies, a catalog, and deploying from it.',
+    tags: ['vcf'], date: '2026-12-05', status: 'completed', read: 11 },
+
   { no: 17, type: 'lab', slug: 'modern-load-balancing-with-avi', code: 'HOL-2740-03-ANS-L',
     title: 'Your Journey to Modern Load Balancing with Avi',
     excerpt: 'Virtual services with many ports and HTTPS, pool failure, a tenant, scaling between Service Engines, client IP headers, redirects and a denylist.',

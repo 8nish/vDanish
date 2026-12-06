@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting Started with Automation on VMware Cloud Foundation 9.1 · vDanish</title>
+<meta name="description" content="HOL-2711-21-VCF-L lab notes: VCF Automation as the provider and as a tenant. A region, content libraries, a new organization with LDAP users, a project, namespaces, policies, a catalog, and deploying VMs and a container.">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" type="image/svg+xml" href="../assets/logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css?v=20261206a">
+</head>
+<body data-page="post" data-root="../" data-slug="getting-started-with-vcf-automation">
+<script>try{var t=localStorage.getItem('vdanish-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t==='light')document.body.classList.add('light-theme')}catch(e){}</script>
+<div class="read-progress" id="readProgress"></div>
+<a class="skip" href="#postBody">Skip to article</a>
+<header id="site-header"></header>
+
+<main id="main">
+  <section class="post-head" id="postHead"></section>
+  <div class="wrap">
+    <div class="post-grid">
+      <aside class="post-side" id="postSide"></aside>
+      <article>
+        <!-- ===== ARTICLE CONTENT START ===== -->
+        <div class="prose" id="postBody">
+          <p>VCF Automation from both sides. First as the provider: the region, a content library and a new organization. Then inside that organization: LDAP users, a project, namespaces, policies and a catalog, and at the end deploying from it. I used VCF Automation a bit in <a href="vcf-9-1-advanced-networking-cross-vpc">the cross VPC lab</a>, this one goes through it properly. Click any photo to enlarge it.</p>
+
+          <h2>Lab topology</h2>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/topology.svg" alt="The provider gives MedTech a share of the region, and MedTech deploys into it." width="1200" height="500" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Diagram</span>The provider gives MedTech a share of the region, and MedTech deploys into it.</figcaption>
+          </figure>
+
+          <h2>Workflow</h2>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/workflow.svg" alt="What I did, in order." width="1200" height="470" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Diagram</span>What I did, in order.</figcaption>
+          </figure>
+
+          <h2>The provider side</h2>
+
+          <h3>Prep and log in</h3>
+
+          <p>The lab starts with a script that sets up a few things for later: vCenter tags, two compute policies and a provider API token.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/1.png" alt="python3 prepare-lab.py hol-2711-21-m1.json." width="828" height="614" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 1</span>python3 prepare-lab.py hol-2711-21-m1.json.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/2.png" alt="Done in 23 seconds." width="1166" height="140" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 2</span>Done in 23 seconds.</figcaption>
+            </figure>
+          </div>
+
+          <p>The provider portal sends you to authentik to sign in:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/3.png" alt="authentik, user provider.admin." width="1166" height="688" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 3</span>authentik, user provider.admin.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/4.png" alt="Then the password." width="674" height="562" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 4</span>Then the password.</figcaption>
+            </figure>
+          </div>
+
+          <h3>Region and Supervisor</h3>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/5.png" alt="From the lab manual: the Supervisor runs on vSphere, and VKS runs on top of it." width="1248" height="358" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 5</span>From the lab manual: the Supervisor runs on vSphere, and VKS runs on top of it.</figcaption>
+          </figure>
+
+          <p>Two words come up a lot. A zone is one or three Supervisor-enabled clusters, and it's its own failure domain. A region groups Supervisors from vCenters that sit under the same NSX Manager.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/6.png" alt="Supervisors: supervisor-wld01-a." width="1302" height="668" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 6</span>Supervisors: supervisor-wld01-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/7.png" alt="Region us-east-a, zone z-wld-a, no reserved VM classes yet." width="1024" height="614" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 7</span>Region us-east-a, zone z-wld-a, no reserved VM classes yet.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/8.png" alt="Regions: us-east-a." width="1050" height="608" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 8</span>Regions: us-east-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/9.png" alt="Site A Workload Region, Ready, NSX Manager nsx-wld01-a." width="1218" height="674" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 9</span>Site A Workload Region, Ready, NSX Manager nsx-wld01-a.</figcaption>
+            </figure>
+          </div>
+
+          <p>Then the region gets one more storage class:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/10.png" alt="us-east-a, Edit." width="764" height="486" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 10</span>us-east-a, Edit.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/11.png" alt="supervisor-wld01-a. vSAN Default Storage Policy is already ticked." width="818" height="632" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 11</span>supervisor-wld01-a. vSAN Default Storage Policy is already ticked.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/12.png" alt="Add cluster-wld01-01a - Optimal Datastore Default Policy - AutoRAID. Submit." width="1176" height="394" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 12</span>Add cluster-wld01-01a - Optimal Datastore Default Policy - AutoRAID. Submit.</figcaption>
+            </figure>
+          </div>
+
+          <p>Only the storage classes on the region can be given to organizations later.</p>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>us-east-a</th></tr></thead>
+              <tbody>
+                <tr><td>Description</td><td>Site A Workload Region</td></tr>
+                <tr><td>Supervisor</td><td>supervisor-wld01-a</td></tr>
+                <tr><td>Zone</td><td>z-wld-a</td></tr>
+                <tr><td>vCenter</td><td>vc-wld01-a.<wbr>site-a.vcf.lab</td></tr>
+                <tr><td>NSX Manager</td><td>nsx-wld01-a.<wbr>site-a.vcf.lab</td></tr>
+                <tr><td>Storage classes</td><td>vSAN Default Storage Policy, cluster-wld01-01a - Optimal Datastore Default Policy - AutoRAID</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>A provider content library</h3>
+
+          <p>There's already a library called provider. Sync it, then make a new one:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/13.png" alt="Content Libraries, provider, Sync." width="636" height="586" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 13</span>Content Libraries, provider, Sync.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/14.png" alt="New." width="762" height="584" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 14</span>New.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/15.png" alt="hol-provider-vdanish, not subscribed to an external library." width="956" height="610" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 15</span>hol-provider-vdanish, not subscribed to an external library.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/16.png" alt="Region us-east-a, vSAN Default Storage Policy." width="1006" height="578" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 16</span>Region us-east-a, vSAN Default Storage Policy.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/17.png" alt="The summary says it gets shared with all tenant organizations." width="858" height="570" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 17</span>The summary says it gets shared with all tenant organizations.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/18.png" alt="Subscribed: No for mine, Yes for provider." width="1296" height="256" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 18</span>Subscribed: No for mine, Yes for provider.</figcaption>
+          </figure>
+
+          <p>No means it's a local library. Items get uploaded to it directly, instead of syncing from another library.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/19.png" alt="Content Library Items, Upload." width="1338" height="284" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 19</span>Content Library Items, Upload.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/20.png" alt="Add Image." width="1184" height="654" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 20</span>Add Image.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/21.png" alt="The photon-minimal-5.0 ISO from Downloads." width="1166" height="524" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 21</span>The photon-minimal-5.0 ISO from Downloads.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/22.png" alt="Into hol-provider-vdanish. Submit." width="1014" height="592" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 22</span>Into hol-provider-vdanish. Submit.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/23.png" alt="In vCenter: hol-provider-vdanish is a local library on vc-wld01-a, and the upload task completed." width="1304" height="666" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 23</span>In vCenter: hol-provider-vdanish is a local library on vc-wld01-a, and the upload task completed.</figcaption>
+          </figure>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>hol-provider-vdanish</th></tr></thead>
+              <tbody>
+                <tr><td>Type</td><td>Local, not subscribed</td></tr>
+                <tr><td>Region</td><td>us-east-a</td></tr>
+                <tr><td>Storage class</td><td>vSAN Default Storage Policy</td></tr>
+                <tr><td>Item</td><td>photon-minimal-5.0-<wbr>dde71ec57.x86_64 (ISO)</td></tr>
+                <tr><td>Shared with</td><td>All tenant organizations</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>A new organization</h3>
+
+          <p>Two orgs are there already. FinTech has the VM Apps tag, SciTech doesn't:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/24.png" alt="Organizations: FinTech (VM Apps) and SciTech." width="1368" height="306" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 24</span>Organizations: FinTech (VM Apps) and SciTech.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/25.png" alt="Feature Flags: VM Apps Organization Creation and Mixed Tenancy Mode are on." width="1296" height="708" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 25</span>Feature Flags: VM Apps Organization Creation and Mixed Tenancy Mode are on.</figcaption>
+          </figure>
+
+          <p>A VM Apps org is for plain VMs. The other kind, All Apps, also gets namespaces, VPCs and Kubernetes. Mixed Tenancy Mode lets both kinds live side by side.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/26.png" alt="Create Organization." width="1112" height="546" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 26</span>Create Organization.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/27.png" alt="medtech." width="1034" height="602" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 27</span>medtech.</figcaption>
+            </figure>
+          </div>
+
+          <p>Then the quota. MedTech gets a portion of the region, not all of it:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/28.png" alt="us-east-a, share a portion, all Supervisors." width="1332" height="458" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 28</span>us-east-a, share a portion, all Supervisors.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/29.png" alt="z-wld-a: 30 GHz and 30 GB limits, no reservations." width="974" height="608" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 29</span>z-wld-a: 30 GHz and 30 GB limits, no reservations.</figcaption>
+            </figure>
+          </div>
+
+          <p>Allocated is already more than the zone has (79.06 of 49.06 GHz). Limits can add up to more than there is, only reservations need the real capacity.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/30.png" alt="All VM classes, vSAN Default Storage Policy with 102400 MB, and the linux and windows infrastructure policies." width="1340" height="616" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 30</span>All VM classes, vSAN Default Storage Policy with 102400 MB, and the linux and windows infrastructure policies.</figcaption>
+          </figure>
+
+          <p>The two infrastructure policies are mandatory, so they're applied to every VM in the org. They show up again in photo 81.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/31.png" alt="Networking: distributed-vlan-connection-wld-a, VLAN 25, gateway 10.1.9.1/25. The org also gets a default VPC, transit gateway, SNAT and connectivity profile." width="1332" height="512" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 31</span>Networking: distributed-vlan-connection-wld-a, VLAN 25, gateway 10.1.9.1/25. The org also gets a default VPC, transit gateway, SNAT and connectivity profile.</figcaption>
+          </figure>
+
+          <p>A distributed VLAN connection takes the org's transit gateway out through a VLAN, without an NSX Tier-0. The load balancer IPs at the end of the lab come from this range.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/32.png" alt="First user: admin, Organization Administrator." width="1332" height="302" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 32</span>First user: admin, Organization Administrator.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/33.png" alt="medtech is Ready." width="1226" height="306" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 33</span>medtech is Ready.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/34.png" alt="Display name changed to MedTech." width="1212" height="324" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 34</span>Display name changed to MedTech.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>MedTech</th></tr></thead>
+              <tbody>
+                <tr><td>Region</td><td>us-east-a</td></tr>
+                <tr><td>Zone</td><td>z-wld-a</td></tr>
+                <tr><td>CPU limit</td><td>30 GHz</td></tr>
+                <tr><td>Memory limit</td><td>30 GB</td></tr>
+                <tr><td>Reservations</td><td>None</td></tr>
+                <tr><td>VM classes</td><td>All 16</td></tr>
+                <tr><td>Storage</td><td>vSAN Default Storage Policy, 100 GB</td></tr>
+                <tr><td>Infrastructure policies</td><td>linux, windows (mandatory)</td></tr>
+                <tr><td>Networking</td><td>distributed-vlan-<wbr>connection-wld-a, VLAN 25</td></tr>
+                <tr><td>First user</td><td>admin, Organization Administrator</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>The icon next to the name opens the org's own portal. I'm in as the provider admin:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/35.png" alt="MedTech&#x27;s portal, logged in as provider admin." width="1368" height="716" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 35</span>MedTech's portal, logged in as provider admin.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/36.png" alt="Both provider libraries show up in MedTech." width="1188" height="470" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 36</span>Both provider libraries show up in MedTech.</figcaption>
+          </figure>
+
+          <h2>Inside MedTech</h2>
+
+          <h3>Users from LDAP</h3>
+
+          <p>Log out, and back in as the admin user made with the org:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/37.png" alt="MEDTECH, user admin." width="536" height="586" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 37</span>MEDTECH, user admin.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/38.png" alt="Administer, Identity Providers, LDAP, Configure." width="1048" height="628" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 38</span>Administer, Identity Providers, LDAP, Configure.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/39.png" alt="Custom LDAP service." width="1124" height="564" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 39</span>Custom LDAP service.</figcaption>
+            </figure>
+          </div>
+
+          <p>Custom LDAP is for when the org brings its own directory. Here that's authentik's LDAP:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/40.png" alt="Custom LDAP, Edit." width="924" height="616" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 40</span>Custom LDAP, Edit.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/41.png" alt="auth.vcf.lab, port 30389, base dc=vcf,dc=lab, bind user ldap.service." width="714" height="612" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 41</span>auth.vcf.lab, port 30389, base dc=vcf,dc=lab, bind user ldap.service.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/42.png" alt="User attributes." width="648" height="628" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 42</span>User attributes.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/43.png" alt="Group attributes: groupOfNames, member." width="842" height="588" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 43</span>Group attributes: groupOfNames, member.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/44.png" alt="The saved connection. Sync." width="904" height="612" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 44</span>The saved connection. Sync.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/45.png" alt="Synchronization with LDAP has started." width="1338" height="154" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 45</span>Synchronization with LDAP has started.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>Custom LDAP</th></tr></thead>
+              <tbody>
+                <tr><td>Server</td><td>auth.vcf.lab</td></tr>
+                <tr><td>Port</td><td>30389</td></tr>
+                <tr><td>Base DN</td><td>dc=vcf,dc=lab</td></tr>
+                <tr><td>Connector type</td><td>Open LDAP</td></tr>
+                <tr><td>SSL</td><td>Off</td></tr>
+                <tr><td>Authentication</td><td>Simple</td></tr>
+                <tr><td>Bind user</td><td>cn=ldap.service,<wbr>ou=users,<wbr>dc=vcf,dc=lab</td></tr>
+                <tr><td>Users</td><td>person, unique ID uid, user name cn</td></tr>
+                <tr><td>Groups</td><td>groupOfNames, membership member</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Then the groups, each with a role:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/46.png" alt="Access Control, Groups, Import Groups." width="854" height="584" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 46</span>Access Control, Groups, Import Groups.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/47.png" alt="MedTech-admins as Organization Administrator." width="660" height="626" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 47</span>MedTech-admins as Organization Administrator.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/48.png" alt="MedTech-admins is in." width="1246" height="548" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 48</span>MedTech-admins is in.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/49.png" alt="The other five MedTech groups as Organization User." width="658" height="626" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 49</span>The other five MedTech groups as Organization User.</figcaption>
+            </figure>
+          </div>
+
+          <p>And the users. Inherit roles from groups is on, so each user gets the roles of their groups:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/50.png" alt="Users, Import Users." width="1214" height="606" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 50</span>Users, Import Users.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/51.png" alt="All 12 medtech users." width="642" height="628" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 51</span>All 12 medtech users.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/52.png" alt="medtech.admin is Organization User and Organization Administrator, from two groups. The rest are Organization User." width="1366" height="546" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 52</span>medtech.admin is Organization User and Organization Administrator, from two groups. The rest are Organization User.</figcaption>
+          </figure>
+
+          <div class="table">
+            <table>
+              <thead><tr><th>Role</th><th>Groups</th></tr></thead>
+              <tbody>
+                <tr><td>Organization Administrator</td><td>MedTech-admins</td></tr>
+                <tr><td>Organization User</td><td>MedTech-catalog-users, MedTech-developers, MedTech-org-members, MedTech-support-users, MedTech-users</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Now log out again, and in as medtech.admin from LDAP:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/53.png" alt="Log in with LDAP, medtech.admin." width="496" height="590" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 53</span>Log in with LDAP, medtech.admin.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/54.png" alt="In as medtech admin, org MedTech." width="818" height="510" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 54</span>In as medtech admin, org MedTech.</figcaption>
+            </figure>
+          </div>
+
+          <h3>An org content library</h3>
+
+          <p>An organization library is for the whole org. A project library would be for one project only:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/55.png" alt="Build &amp; Deploy, Content Libraries, New." width="1178" height="448" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 55</span>Build &amp; Deploy, Content Libraries, New.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/56.png" alt="cl-org-medtech, Organization Content Library, not attached to all namespaces." width="924" height="618" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 56</span>cl-org-medtech, Organization Content Library, not attached to all namespaces.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/57.png" alt="us-east-a, vSAN Default Storage Policy, 100 GB." width="892" height="612" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 57</span>us-east-a, vSAN Default Storage Policy, 100 GB.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/58.png" alt="Confirm." width="862" height="604" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 58</span>Confirm.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/59.png" alt="cl-org-medtech, type Organization." width="1368" height="264" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 59</span>cl-org-medtech, type Organization.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/60.png" alt="VM Images, Upload." width="1250" height="668" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 60</span>VM Images, Upload.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/61.png" alt="Add Image." width="1190" height="632" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 61</span>Add Image.</figcaption>
+            </figure>
+          </div>
+
+          <p>An OVF needs the files it points to, so all three get selected:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/62.png" alt="ubuntu-24-04-base on the Desktop." width="1166" height="528" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 62</span>ubuntu-24-04-base on the Desktop.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/63.png" alt="The OVF, the VMDK and the NVRAM." width="1166" height="528" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 63</span>The OVF, the VMDK and the NVRAM.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/64.png" alt="Name ubuntu-24-04-base. Submit." width="1026" height="572" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 64</span>Name ubuntu-24-04-base. Submit.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/65.png" alt="Not Ready while it uploads. Leaving the page now makes it fail." width="1332" height="252" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 65</span>Not Ready while it uploads. Leaving the page now makes it fail.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/66.png" alt="Ready." width="1316" height="234" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 66</span>Ready.</figcaption>
+          </figure>
+
+          <h3>Project and namespaces</h3>
+
+          <p>MedTech came with a default project. It goes, and a new one comes in:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/67.png" alt="Manage &amp; Govern, Projects, Delete." width="1366" height="414" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 67</span>Manage &amp; Govern, Projects, Delete.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/68.png" alt="Delete default-project." width="1036" height="370" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 68</span>Delete default-project.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/69.png" alt="next-big-medtech-app, Next Big MedTech Project." width="1234" height="654" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 69</span>next-big-medtech-app, Next Big MedTech Project.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/70.png" alt="Users: MedTech-users, MedTech-developers and medtech.project." width="1266" height="556" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 70</span>Users: MedTech-users, MedTech-developers and medtech.project.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/71.png" alt="One admin, one advanced user, one user. Create Project." width="954" height="604" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 71</span>One admin, one advanced user, one user. Create Project.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th>Member</th><th>Project role</th></tr></thead>
+              <tbody>
+                <tr><td>MedTech-users (group)</td><td>Project User</td></tr>
+                <tr><td>MedTech-developers (group)</td><td>Project Advanced User</td></tr>
+                <tr><td>medtech.project</td><td>Project Administrator</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>A namespace is where the workloads go, with its own CPU, memory and storage limits:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/72.png" alt="Namespaces, New Namespace." width="1108" height="462" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 72</span>Namespaces, New Namespace.</figcaption>
+          </figure>
+
+          <p>I forgot to screenshot the form, so these two are from the lab manual provided:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/73.png" alt="From the lab manual: ns-next-big-medtech-app, class medium, us-east-a, z-wld-a." width="1262" height="658" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 73</span>From the lab manual: ns-next-big-medtech-app, class medium, us-east-a, z-wld-a.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/74.png" alt="From the lab manual: Shared VPC default-us-east-a. Create." width="1262" height="658" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 74</span>From the lab manual: Shared VPC default-us-east-a. Create.</figcaption>
+            </figure>
+          </div>
+
+          <p>Shared VPC puts the namespace on the org's default VPC. Dedicated VPC would give it its own.</p>
+
+          <p>The medium class gives 20 GHz and 19.53 GB. For something smaller, a new namespace class:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/75.png" alt="New Namespace Class: tiny, Best Effort Tiny size." width="1336" height="498" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 75</span>New Namespace Class: tiny, Best Effort Tiny size.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/76.png" alt="5 GHz and 10 GB, the same in all zones." width="1336" height="674" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 76</span>5 GHz and 10 GB, the same in all zones.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/77.png" alt="VM class best-effort-small, vsan-default-storage-policy with 100 GB." width="1332" height="450" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 77</span>VM class best-effort-small, vsan-default-storage-policy with 100 GB.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/78.png" alt="Content library cl-org-medtech." width="1336" height="534" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 78</span>Content library cl-org-medtech.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/79.png" alt="tiny, next to the large, medium and small classes." width="1336" height="238" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 79</span>tiny, next to the large, medium and small classes.</figcaption>
+          </figure>
+
+          <p>A namespace class is a template. Every namespace made from it gets the same limits, VM classes and libraries.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/80.png" alt="New Namespace again. ns-next-big-medtech-app-cgnzc is the first one." width="830" height="560" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 80</span>New Namespace again. ns-next-big-medtech-app-cgnzc is the first one.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/81.png" alt="ns-tiny-medtech-app with class tiny. The summary has the limits, and the linux and windows policies." width="1310" height="668" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 81</span>ns-tiny-medtech-app with class tiny. The summary has the limits, and the linux and windows policies.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>ns-next-big-medtech-app</th><th>ns-tiny-medtech-app</th></tr></thead>
+              <tbody>
+                <tr><td>Namespace class</td><td>medium</td><td>tiny</td></tr>
+                <tr><td>CPU limit</td><td>20 GHz</td><td>5 GHz</td></tr>
+                <tr><td>Memory limit</td><td>19.53 GB</td><td>10 GB</td></tr>
+                <tr><td>VM classes</td><td>8 best-effort</td><td>best-effort-small</td></tr>
+                <tr><td>Storage</td><td>195.31 GB</td><td>100 GB</td></tr>
+                <tr><td>Content library</td><td>None</td><td>cl-org-medtech</td></tr>
+                <tr><td>VPC</td><td>default-us-east-a</td><td>default-us-east-a</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Email server</h3>
+
+          <p>The mail server is for notifications, like when a request waits for approval:</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/82.png" alt="HOL Mail Server: mail.site-a.vcf.lab, port 25, no encryption, signs in as medtech.admin. Test Connection works." width="760" height="656" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 82</span>HOL Mail Server: mail.site-a.vcf.lab, port 25, no encryption, signs in as medtech.admin. Test Connection works.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/83.png" alt="The test email in Mailpit." width="1220" height="330" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 83</span>The test email in Mailpit.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/84.png" alt="Then Create." width="966" height="170" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 84</span>Then Create.</figcaption>
+            </figure>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>Email server</th></tr></thead>
+              <tbody>
+                <tr><td>Name</td><td>HOL Mail Server</td></tr>
+                <tr><td>Server</td><td>mail.site-a.vcf.lab</td></tr>
+                <tr><td>Port</td><td>25</td></tr>
+                <tr><td>Connection security</td><td>None</td></tr>
+                <tr><td>Sender</td><td>MedTech Admin</td></tr>
+                <tr><td>Authentication</td><td>medtech.admin</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Policies</h3>
+
+          <p>Policies are the guardrails for what users can request and do. Five of them:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/85.png" alt="Manage &amp; Govern, Policies, New Policy." width="868" height="552" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 85</span>Manage &amp; Govern, Policies, New Policy.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/86.png" alt="Approval Policy." width="1164" height="512" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 86</span>Approval Policy.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/87.png" alt="Organization Approval Policy: one level, any Project Administrator approves, auto approve after 1 day. For delete and power off." width="924" height="642" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 87</span>Organization Approval Policy: one level, any Project Administrator approves, auto approve after 1 day. For delete and power off.</figcaption>
+          </figure>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/88.png" alt="Day 2 Actions Policy." width="1118" height="490" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 88</span>Day 2 Actions Policy.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/89.png" alt="Project Day 2 Policy: members of next-big-medtech-app can power on, power off and manage Supervisor resources." width="908" height="640" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 89</span>Project Day 2 Policy: members of next-big-medtech-app can power on, power off and manage Supervisor resources.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/90.png" alt="Day 2 Actions again." width="1118" height="490" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 90</span>Day 2 Actions again.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/91.png" alt="Org Admin Day 2 Policy: administrators can do every action." width="880" height="642" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 91</span>Org Admin Day 2 Policy: administrators can do every action.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/92.png" alt="Policy Types, for the IaaS Resource Policy. The box is still on Day 2 in my screenshot." width="1160" height="512" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 92</span>Policy Types, for the IaaS Resource Policy. The box is still on Day 2 in my screenshot.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/93.png" alt="project-iaas-policy for ns-next-big-medtech-app-cgnzc, from a policy template." width="1334" height="654" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 93</span>project-iaas-policy for ns-next-big-medtech-app-cgnzc, from a policy template.</figcaption>
+            </figure>
+          </div>
+
+          <p>The template checks create and update requests for run.tanzu.vmware.com, the API group of VKS clusters. So this one controls the Kubernetes clusters in that namespace.</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/94.png" alt="Lease Policy." width="1160" height="512" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 94</span>Lease Policy.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/95.png" alt="Project Lease Policy: 1 day lease, 5 days total, 1 day grace period." width="1030" height="642" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 95</span>Project Lease Policy: 1 day lease, 5 days total, 1 day grace period.</figcaption>
+            </figure>
+          </div>
+
+          <p>A lease is how long a deployment can live. When it runs out, the grace period starts, and after that the deployment is destroyed.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/96.png" alt="All five, created by medtech.admin." width="1308" height="384" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 96</span>All five, created by medtech.admin.</figcaption>
+          </figure>
+
+          <div class="table">
+            <table>
+              <thead><tr><th>Policy</th><th>Scope and settings</th></tr></thead>
+              <tbody>
+                <tr><td>Organization Approval Policy</td><td>Whole org. Project Administrators approve delete and power off, auto approve after 1 day.</td></tr>
+                <tr><td>Project Day 2 Policy</td><td>next-big-medtech-app. Members can power on, power off and use CCI.<wbr>Supervisor.<wbr>Resource.*</td></tr>
+                <tr><td>Org Admin Day 2 Policy</td><td>Whole org. Administrators can do every action.</td></tr>
+                <tr><td>project-iaas-policy</td><td>next-big-medtech-app. Create and update of run.<wbr>tanzu.<wbr>vmware.com resources.</td></tr>
+                <tr><td>Project Lease Policy</td><td>next-big-medtech-app. 1 day lease, 5 days total, 1 day grace.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Catalog</h3>
+
+          <p>Blueprints come in as YAML. Three of them, all for next-big-medtech-app:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/97.png" alt="Ubuntu VM, simple-vm.yaml." width="856" height="630" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 97</span>Ubuntu VM, simple-vm.yaml.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/98.png" alt="VKS Cluster, simple-vks.yaml." width="854" height="630" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 98</span>VKS Cluster, simple-vks.yaml.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/99.png" alt="Nginx Container, simple-container.yaml." width="852" height="630" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 99</span>Nginx Container, simple-container.yaml.</figcaption>
+          </figure>
+
+          <p>A blueprint only shows in the catalog once a version is published:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/100.png" alt="Version 1.0, Publish this version to the catalog." width="654" height="568" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 100</span>Version 1.0, Publish this version to the catalog.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/101.png" alt="Ubuntu VM: a VM and a load balancer in a Supervisor namespace." width="1368" height="654" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 101</span>Ubuntu VM: a VM and a load balancer in a Supervisor namespace.</figcaption>
+            </figure>
+          </div>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/102.png" alt="Same for the other two. All three are in the catalog." width="1228" height="644" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 102</span>Same for the other two. All three are in the catalog.</figcaption>
+          </figure>
+
+          <h2>Deploying</h2>
+
+          <p>I finished the lab in a second sitting, so from here the namespace ends in -wjgr7 instead of -cgnzc.</p>
+
+          <h3>A VM from the VM Service</h3>
+
+          <p>First straight in the namespace, without the catalog:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/103.png" alt="Services, Virtual Machine, Create VM." width="928" height="606" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 103</span>Services, Virtual Machine, Create VM.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/104.png" alt="Deploy from OVF." width="1338" height="486" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 104</span>Deploy from OVF.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/105.png" alt="medtech-app-101, zone z-wld-a, image ubuntu-24-04-gold-ovf." width="1256" height="652" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 105</span>medtech-app-101, zone z-wld-a, image ubuntu-24-04-gold-ovf.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/106.png" alt="best-effort-xsmall, vsan-default-storage-policy, powered on." width="1256" height="470" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 106</span>best-effort-xsmall, vsan-default-storage-policy, powered on.</figcaption>
+            </figure>
+          </div>
+
+          <p>The VM only gets an IP inside the VPC. To reach it from the console, it needs a load balancer:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/107.png" alt="vm-lb-medtech-app-101, port 22 for SSH." width="1242" height="638" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 107</span>vm-lb-medtech-app-101, port 22 for SSH.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/108.png" alt="Cloud-init: user holuser, SSH password login on." width="1254" height="566" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 108</span>Cloud-init: user holuser, SSH password login on.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/109.png" alt="eth0 on vm-default." width="1256" height="584" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 109</span>eth0 on vm-default.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/110.png" alt="The YAML: the VM, a bootstrap secret and the load balancer." width="400" height="612" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 110</span>The YAML: the VM, a bootstrap secret and the load balancer.</figcaption>
+            </figure>
+          </div>
+
+          <p>The form only builds Kubernetes YAML. The VM Service is a Kubernetes API on the Supervisor.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/111.png" alt="medtech-app-101 is Ready and powered on." width="1336" height="330" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 111</span>medtech-app-101 is Ready and powered on.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/112.png" alt="Network, Services: vm-lb-medtech-app-101 has external IP 10.1.9.5." width="1266" height="586" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 112</span>Network, Services: vm-lb-medtech-app-101 has external IP 10.1.9.5.</figcaption>
+          </figure>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/113.png" alt="ssh holuser@10.1.9.5 works. Inside, the VM is 172.30.0.2." width="794" height="892" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 113</span>ssh holuser@10.1.9.5 works. Inside, the VM is 172.30.0.2.</figcaption>
+          </figure>
+
+          <div class="table">
+            <table>
+              <thead><tr><th></th><th>medtech-app-101</th></tr></thead>
+              <tbody>
+                <tr><td>Namespace</td><td>ns-next-big-<wbr>medtech-app-wjgr7</td></tr>
+                <tr><td>Image</td><td>ubuntu-24-04-gold-ovf</td></tr>
+                <tr><td>VM class</td><td>best-effort-xsmall</td></tr>
+                <tr><td>Storage class</td><td>vsan-default-<wbr>storage-policy</td></tr>
+                <tr><td>Load balancer</td><td>vm-lb-medtech-app-101, TCP 22</td></tr>
+                <tr><td>External IP</td><td>10.1.9.5</td></tr>
+                <tr><td>VM IP</td><td>172.30.0.2</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>10.1.9.5 is from the VLAN connection range set on the org (photo 31). 172.30.0.2 is inside the VPC.</p>
+
+          <h3>From the catalog, as a user</h3>
+
+          <p>Then as medtech.user01, a normal Organization User:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/114.png" alt="Catalog, Ubuntu VM, Request." width="1226" height="562" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 114</span>Catalog, Ubuntu VM, Request.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/115.png" alt="my first ubuntu vm, best-effort-small." width="546" height="614" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 115</span>my first ubuntu vm, best-effort-small.</figcaption>
+            </figure>
+          </div>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/116.png" alt="Requested by medtech.user01, expires in a day." width="1338" height="254" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 116</span>Requested by medtech.user01, expires in a day.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/117.png" alt="Create Successful. Connect with ssh holuser@10.1.9.6." width="1260" height="590" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 117</span>Create Successful. Connect with ssh holuser@10.1.9.6.</figcaption>
+            </figure>
+          </div>
+
+          <p>It expires on Dec 6 and gets deleted on Dec 7. That's the lease policy: a 1 day lease, then 1 day of grace.</p>
+
+          <figure class="shot">
+            <img src="../assets/shots/hol-2711-21-vcf-l/118.png" alt="ssh holuser@10.1.9.6 works too." width="796" height="817" loading="lazy" decoding="async">
+            <figcaption><span class="shot-no">Photo 118</span>ssh holuser@10.1.9.6 works too.</figcaption>
+          </figure>
+
+          <p>And the Nginx Container from the catalog:</p>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/119.png" alt="vdanish container in ns-tiny-medtech-app: an nginx web server and a load balancer." width="1368" height="582" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 119</span>vdanish container in ns-tiny-medtech-app: an nginx web server and a load balancer.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/120.png" alt="http://10.1.9.7 shows Welcome to nginx!" width="1268" height="426" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Photo 120</span>http://10.1.9.7 shows Welcome to nginx!</figcaption>
+            </figure>
+          </div>
+
+          <h2>Key takeaways</h2>
+
+          <ul>
+            <li>The provider sets up regions, libraries and organizations. Everything else happens inside the org.</li>
+            <li>An org gets a share of a region. Limits can add up to more than the zone has, reservations can't.</li>
+            <li>Roles can come from LDAP groups, so access is managed in the directory.</li>
+            <li>A namespace class is a template: limits, VM classes, storage and libraries.</li>
+            <li>Workloads in a namespace are reached from outside through a load balancer, with an IP from the org's VLAN connection.</li>
+          </ul>
+
+          <h2>Lab completed</h2>
+
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/completion-1.jpg" alt="First sitting, December 5, 2026: 149 minutes." width="713" height="723" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Certificate</span>First sitting, December 5, 2026: 149 minutes.</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="../assets/shots/hol-2711-21-vcf-l/completion-2.jpg" alt="Second sitting, the same day: 47 minutes." width="713" height="721" loading="lazy" decoding="async">
+              <figcaption><span class="shot-no">Certificate</span>Second sitting, the same day: 47 minutes.</figcaption>
+            </figure>
+          </div>
+        </div>
+        <!-- ===== ARTICLE CONTENT END ===== -->
+        <nav class="pn" id="postNav" aria-label="More lab notes"></nav>
+      </article>
+    </div>
+    <section class="more-labs">
+      <div class="shead"><span class="num">//</span><h2>More from the lab</h2><span class="rule"></span></div>
+      <div class="labs" id="related"></div>
+    </section>
+  </div>
+</main>
+
+<footer id="site-footer"></footer>
+<script src="../assets/posts.js?v=20261206a"></script>
+<script src="../assets/site.js?v=20261206a"></script>
+</body>
+</html>

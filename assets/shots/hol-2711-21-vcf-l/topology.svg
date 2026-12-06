@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="t d">
+  <title id="t">Lab topology: HOL-2711-21-VCF-L</title>
+  <desc id="d">On the left the provider side: region us-east-a with supervisor-wld01-a, zone z-wld-a, vCenter vc-wld01-a and NSX Manager nsx-wld01-a. In the middle the MedTech organization, with the project next-big-medtech-app, two namespaces on the default VPC, and users from LDAP. On the right the workloads: an Ubuntu VM from the VM Service, an Ubuntu VM from the catalog and an nginx container, each behind a load balancer with an external IP from the distributed VLAN connection, 10.1.9.5, 10.1.9.6 and 10.1.9.7.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94b2e6" stroke-opacity=".06"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7dd3fc"/></marker>
+  </defs>
+  <style>
+    .mono{font-family:JetBrains Mono,Consolas,monospace}
+    .card{fill:#0f1626;stroke-width:2}
+    .chip{fill:#141d31;stroke:#3a4a68;stroke-width:1.5}
+    .name{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:18px;font-weight:700}
+    .loc{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:16px;font-weight:400;fill:#c6d1e2}
+    .lbl{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;fill:#c6d1e2}
+    .role{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;font-weight:700;letter-spacing:1px;text-anchor:middle}
+    .vmn{font-family:JetBrains Mono,Consolas,monospace;font-size:14px;font-weight:700;fill:#eef3fb}
+    .vms{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;fill:#7f8ea8}
+    .q{font-family:JetBrains Mono,Consolas,monospace;font-size:12px;font-weight:700;fill:#7dd3fc;text-anchor:middle}
+    .flow{stroke:#7dd3fc;stroke-width:2.5;fill:none}
+  </style>
+  <rect width="1200" height="500" rx="18" fill="#0a1120"/>
+  <rect width="1200" height="500" rx="18" fill="url(#grid)"/>
+  <text x="40" y="52" font-family="JetBrains Mono,Consolas,monospace" font-size="15" font-weight="600" letter-spacing="2" fill="#22d3ee">HOL-2711-21-VCF-L · LAB TOPOLOGY</text>
+<rect x="40" y="90" width="330" height="300" rx="16" class="card" stroke="#a78bfa"/>
+<text x="60" y="124" class="name" fill="#a78bfa">Provider</text>
+<text x="60" y="149" class="vms">provider.admin</text>
+<rect x="60" y="166" width="290" height="68" rx="10" class="chip"/>
+<text x="78" y="194" class="vmn">Region us-east-a</text>
+<text x="78" y="218" class="vms">supervisor-wld01-a, zone z-wld-a</text>
+<rect x="60" y="246" width="290" height="68" rx="10" class="chip"/>
+<text x="78" y="274" class="vmn">vc-wld01-a, nsx-wld01-a</text>
+<text x="78" y="298" class="vms">same NSX boundary</text>
+<rect x="60" y="326" width="290" height="46" rx="10" class="chip"/>
+<text x="78" y="354" class="vmn">Orgs: FinTech, SciTech, MedTech</text>
+<rect x="435" y="90" width="330" height="300" rx="16" class="card" stroke="#60a5fa"/>
+<text x="455" y="124" class="name" fill="#60a5fa">MedTech org</text>
+<text x="455" y="149" class="vms">users and groups from LDAP</text>
+<rect x="455" y="166" width="290" height="68" rx="10" class="chip"/>
+<text x="473" y="194" class="vmn">next-big-medtech-app</text>
+<text x="473" y="218" class="vms">the project</text>
+<rect x="455" y="246" width="290" height="68" rx="10" class="chip"/>
+<text x="473" y="274" class="vmn">Namespaces</text>
+<text x="473" y="298" class="vms">medium and tiny classes</text>
+<rect x="455" y="326" width="290" height="46" rx="10" class="chip"/>
+<text x="473" y="354" class="vmn">default-us-east-a VPC</text>
+<rect x="830" y="90" width="330" height="300" rx="16" class="card" stroke="#34d399"/>
+<text x="850" y="124" class="name" fill="#34d399">Workloads</text>
+<text x="850" y="149" class="vms">each behind a load balancer</text>
+<rect x="850" y="166" width="290" height="60" rx="10" class="chip"/>
+<text x="868" y="194" class="vmn">medtech-app-101</text>
+<text x="868" y="218" class="vms">VM Service · 10.1.9.5</text>
+<rect x="850" y="238" width="290" height="60" rx="10" class="chip"/>
+<text x="868" y="266" class="vmn">my first ubuntu vm</text>
+<text x="868" y="290" class="vms">catalog · 10.1.9.6</text>
+<rect x="850" y="310" width="290" height="60" rx="10" class="chip"/>
+<text x="868" y="338" class="vmn">vdanish container</text>
+<text x="868" y="362" class="vms">nginx · 10.1.9.7</text>
+<line x1="370" y1="240" x2="431" y2="240" class="flow" marker-end="url(#ar)"/><text x="400" y="228" class="q">quota</text>
+<line x1="765" y1="240" x2="826" y2="240" class="flow" marker-end="url(#ar)"/><text x="795" y="228" class="q">deploy</text>
+<path d="M42 440 H68" class="flow" marker-end="url(#ar)"/><text x="82" y="445" class="lbl">The provider gives MedTech a share of the region. MedTech admins build projects, namespaces and a catalog for their users.</text>
+<text x="82" y="473" class="lbl">External IPs come from distributed-vlan-connection-wld-a, VLAN 25, 10.1.9.1/25.</text>
+</svg>
